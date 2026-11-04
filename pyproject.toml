@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cancer-variants"
+version = "2.0.0"
+description = "Leakage-free classical-ML pipeline for classifying genetic variants (Kaggle MSK Redefining Cancer Treatment)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Jay Sharma" }]
+keywords = ["kaggle", "msk", "genetic-variants", "text-classification", "target-encoding", "scikit-learn"]
+# Bounded ranges for library use / CI; exact versions tested in this repo are in requirements.txt.
+dependencies = [
+    "numpy>=1.24,<3",
+    "pandas>=2.0,<4",
+    "scipy>=1.10,<2",
+    "scikit-learn>=1.4,<2",
+    "matplotlib>=3.7,<4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cancer_variants"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+extend-exclude = ["notebooks_original"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

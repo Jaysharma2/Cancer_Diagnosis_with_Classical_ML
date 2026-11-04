@@ -1,0 +1,8 @@
+# Exact versions used to run the tests and the synthetic smoke run in this repo
+# (Python 3.14.4, Linux). numpy 2.5 / scipy 1.18 need Python >= 3.12; for older
+# Pythons install the bounded ranges from pyproject.toml instead (pip install -e .).
+numpy==2.5.4
+pandas==3.1.0
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
