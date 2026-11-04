@@ -52,10 +52,6 @@ class _OutOfFoldEncoderBase(TransformerMixin, BaseEstimator):
     def _encode(self, stats, prepared) -> np.ndarray:  # pragma: no cover - abstract
         raise NotImplementedError
 
-    @staticmethod
-    def _take(prepared, idx):
-        return [p[idx] for p in prepared] if isinstance(prepared, list) else prepared[idx]
-
     def _class_index(self, y) -> np.ndarray:
         y = np.asarray(y)
         idx = np.searchsorted(self.classes_, y)
@@ -92,8 +88,8 @@ class _OutOfFoldEncoderBase(TransformerMixin, BaseEstimator):
         class_index = self._class_index(y)
         out = None
         for fit_idx, enc_idx in self.oof_folds(X, y):
-            stats = self._fit_stats(self._take(prepared, fit_idx), class_index[fit_idx])
-            encoded = self._encode(stats, self._take(prepared, enc_idx))
+            stats = self._fit_stats(prepared[fit_idx], class_index[fit_idx])
+            encoded = self._encode(stats, prepared[enc_idx])
             if out is None:
                 out = np.empty((len(class_index), encoded.shape[1]))
             out[enc_idx] = encoded

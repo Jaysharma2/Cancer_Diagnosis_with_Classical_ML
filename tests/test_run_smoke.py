@@ -79,9 +79,12 @@ def test_cli_with_kaggle_format_data_dir_and_assignment_options(tmp_path):
         "50",
         "--calibration",
         "none",
+        "--cache-dir",
+        str(tmp_path / "cache"),
     ]
     assert main(argv) == 0
     report = json.loads((out / "metrics.json").read_text())
     assert report["data"]["source"] == "kaggle"
     assert report["config"]["text_mode"] == "tfidf" and report["config"]["top_k_text"] == 50
     assert set(report["models"]) == {"lr_balanced", "nb"}
+    assert any((tmp_path / "cache").iterdir())  # fitted feature transformers were cached
