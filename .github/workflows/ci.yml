@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # oldest supported Python, bounded dependency ranges from pyproject.toml
+          - python-version: "3.10"
+            install: pip install -e ".[dev]"
+            lint: false
+          # exact versions from requirements*.txt (numpy 2.5 / scipy 1.18 need Python >= 3.12)
+          - python-version: "3.12"
+            install: pip install -r requirements-dev.txt && pip install --no-deps -e .
+            lint: true
+    env:
+      MPLBACKEND: Agg
+      PYTHONDONTWRITEBYTECODE: "1"
+      OMP_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: ${{ matrix.install }}
+      - if: matrix.lint
+        run: ruff check .
+      - if: matrix.lint
+        run: ruff format --check .
+      # synthetic data only: the Kaggle MSK files are not in the repository
+      - run: pytest -q
