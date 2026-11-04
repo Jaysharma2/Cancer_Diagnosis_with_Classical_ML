@@ -22,7 +22,8 @@ jobs:
     env:
       MPLBACKEND: Agg
       PYTHONDONTWRITEBYTECODE: "1"
-      OMP_NUM_THREADS: "2"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
