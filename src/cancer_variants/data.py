@@ -151,11 +151,23 @@ _AMINO = list("ACDEFGHIKLMNPQRSTVWY")
 _CATEGORY_VARIATIONS = ["Truncating Mutations", "Deletion", "Amplification", "Fusions", "Overexpression"]
 
 
-def make_synthetic(n_rows: int = 300, n_classes: int = N_CLASSES, seed: int = 0, duplicate_frac: float = 0.2):
+def make_synthetic(
+    n_rows: int = 300,
+    n_classes: int = N_CLASSES,
+    seed: int = 0,
+    duplicate_frac: float = 0.2,
+    min_per_class: int = 20,
+):
     """Random Gene/Variation/Text rows in the Kaggle schema, for tests and smoke runs only.
 
-    * Classes are imbalanced (original shares blended 50/50 with uniform so every class
-      has enough rows for stratified folds) -- this is *not* the real distribution.
+    * Classes are imbalanced (original shares blended 50/50 with uniform) -- this is *not* the
+      real distribution. Every class gets at least ``min(min_per_class, n_rows // n_classes)``
+      rows: the stacking model is scored with three nested levels of cross-validation (outer CV,
+      stacking CV, calibration CV), and with fewer rows a rare class can end up with a single
+      example in the innermost fold,
+      which scikit-learn rejects ("Requesting k-fold cross-validation but provided less than k
+      examples for at least one class"). Whether that happens depended on the scikit-learn
+      version's grouped splitting, so it is now prevented by construction.
     * Each class has a few marker words (``cls<k>marker<j>``) mixed into random text, and a
       preference over 30 fake genes, so models can beat the prior.
     * ``duplicate_frac`` of rows reuse the text of another row of the same class, mimicking the
@@ -165,7 +177,11 @@ def make_synthetic(n_rows: int = 300, n_classes: int = N_CLASSES, seed: int = 0,
     base = np.asarray(ORIGINAL_TRAIN_CLASS_PERCENT[:n_classes], dtype=float)
     base = base / base.sum()
     probs = 0.5 * base + 0.5 / n_classes
-    labels = rng.choice(np.arange(1, n_classes + 1), size=n_rows, p=probs / probs.sum())
+    per_class = min(min_per_class, n_rows // n_classes)  # tiny frames (unit tests) get what fits
+    guaranteed = np.repeat(np.arange(1, n_classes + 1), per_class)
+    extra = rng.choice(np.arange(1, n_classes + 1), size=n_rows - guaranteed.size, p=probs / probs.sum())
+    labels = np.concatenate([guaranteed, extra])
+    rng.shuffle(labels)
 
     genes = [f"GENE{i}" for i in range(30)]
     gene_pref = rng.dirichlet(np.full(len(genes), 0.3), size=n_classes)

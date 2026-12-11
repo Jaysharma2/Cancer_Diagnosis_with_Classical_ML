@@ -182,6 +182,9 @@ ranges) and 3.12 (exact pins).
 - CV metrics are selection-biased unless `--nested` is used; with only 19 class-8 and 37 class-9 rows in the whole
   dataset (train + CV + test counts of cell 46), per-class metrics and calibration for those classes are very noisy.
 - Variation strings mix concrete mutations and categories; v2 does not engineer variant features.
+- The stacking model nests three levels of cross-validation (outer, stacking, calibration). On very small datasets
+  the rarest class can reach the innermost fold with a single row, which scikit-learn rejects; keep
+  `--synthetic` at 200+ rows (the generator then guarantees at least 20 rows per class).
 - This is a retrospective benchmark on one curated dataset; it says nothing about clinical utility.
 
 ## License and credits

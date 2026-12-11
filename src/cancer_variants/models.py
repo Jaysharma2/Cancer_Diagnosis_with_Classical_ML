@@ -20,6 +20,7 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 
+from .evaluation import neg_log_loss_scorer
 from .features import TextOptions, onehot_features, response_features
 from .splits import TextGroupKFold
 
@@ -153,7 +154,7 @@ def build_stacking(ctx: ModelContext, base_params: dict[str, dict], quick: bool 
     meta = GridSearchCV(
         LogisticRegression(max_iter=2000),
         {"C": cs},
-        scoring="neg_log_loss",
+        scoring=neg_log_loss_scorer,
         cv=StratifiedKFold(3 if quick else 5, shuffle=True, random_state=ctx.random_state),
     )
     return StackingClassifier(

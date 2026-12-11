@@ -57,9 +57,22 @@ def grouped_train_test_split(
     """Stratified (and, by default, text-grouped) hold-out split. Returns (train_idx, test_idx).
 
     Implemented as one fold of a ``round(1 / test_size)``-fold stratified group split, so the
-    test share is approximately ``test_size``.
+    test share is approximately ``test_size``. ``StratifiedGroupKFold`` does not guarantee that
+    every class reaches every fold (and which fold misses one depends on the scikit-learn
+    version), so the fold is chosen deterministically: among the folds whose test part contains
+    every class, the one whose class proportions are closest (L1) to the overall proportions;
+    if no fold contains every class, the closest fold overall.
     """
+    y = np.asarray(y)
     n_splits = max(2, round(1 / test_size))
     splitter = TextGroupKFold(n_splits, group_column=group_column, group_by_text=group_by_text, random_state=seed)
-    train_idx, test_idx = next(splitter.split(df, np.asarray(y)))
+    classes, counts = np.unique(y, return_counts=True)
+    overall = counts / counts.sum()
+
+    def score(test_idx):
+        present = np.isin(classes, y[test_idx])
+        props = np.array([(y[test_idx] == c).mean() for c in classes])
+        return (not present.all(), float(np.abs(props - overall).sum()))
+
+    train_idx, test_idx = min(splitter.split(df, y), key=lambda fold: score(fold[1]))
     return np.sort(train_idx), np.sort(test_idx)

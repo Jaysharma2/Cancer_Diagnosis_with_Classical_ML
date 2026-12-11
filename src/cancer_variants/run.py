@@ -45,7 +45,13 @@ from .data import (
     text_group_ids,
     write_kaggle_format,
 )
-from .evaluation import class_proportions, evaluate_probabilities, prior_log_loss, prior_proba
+from .evaluation import (
+    class_proportions,
+    evaluate_probabilities,
+    neg_log_loss_scorer,
+    prior_log_loss,
+    prior_proba,
+)
 from .features import TextOptions, onehot_features
 from .interpret import top_nb_features
 from .models import ALL_MODELS, ENSEMBLE_BASES, MODEL_SPECS, ModelContext, build_stacking, build_voting
@@ -178,7 +184,7 @@ def run_experiment(config: ExperimentConfig) -> dict:
             search = GridSearchCV(
                 spec.build(ctx),
                 spec.param_grid(ctx, config.quick),
-                scoring="neg_log_loss",
+                scoring=neg_log_loss_scorer,
                 cv=cv,
                 refit=True,
                 n_jobs=config.n_jobs,

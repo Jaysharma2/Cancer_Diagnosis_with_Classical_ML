@@ -86,3 +86,20 @@ def test_auc_is_undefined_not_crashing_for_absent_classes():
     m = evaluate_probabilities(y, proba, classes)
     assert m["classes_without_auc"] == [3]
     assert m["per_class"][3]["roc_auc_ovr"] is None
+
+
+def test_neg_log_loss_scorer_tolerates_a_validation_fold_missing_a_class():
+    # Regression: on scikit-learn 1.7 the built-in "neg_log_loss" scorer raised
+    # "y_true and y_prob contain different number of classes" for such folds (CI, Python 3.10).
+    from sklearn.linear_model import LogisticRegression
+
+    from cancer_variants.evaluation import neg_log_loss_scorer
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(90, 4))
+    y = np.repeat([1, 2, 3], 30)
+    X[y == 2] += 3.0
+    clf = LogisticRegression(max_iter=1000).fit(X, y)
+    val = y != 3  # class 3 absent from the validation fold
+    score = neg_log_loss_scorer(clf, X[val], y[val])
+    assert np.isfinite(score) and score <= 0

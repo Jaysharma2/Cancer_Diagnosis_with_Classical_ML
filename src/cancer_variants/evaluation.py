@@ -16,6 +16,17 @@ from sklearn.metrics import (
 )
 
 
+def neg_log_loss_scorer(estimator, X, y) -> float:
+    """``scoring="neg_log_loss"`` that tolerates validation folds missing a class.
+
+    The built-in scorer lets ``log_loss`` infer the label set from ``y_true``; on scikit-learn 1.7
+    that fails ("y_true and y_prob contain different number of classes") when a rare class is
+    absent from a validation fold. Passing the estimator's own ``classes_`` fixes the column order
+    and the label set.
+    """
+    return -float(log_loss(y, estimator.predict_proba(X), labels=estimator.classes_))
+
+
 def class_proportions(y, classes) -> np.ndarray:
     y = np.asarray(y)
     counts = np.array([(y == c).sum() for c in classes], dtype=float)

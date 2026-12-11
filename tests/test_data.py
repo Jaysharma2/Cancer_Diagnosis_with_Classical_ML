@@ -91,3 +91,13 @@ def test_make_synthetic_has_all_classes_and_duplicates():
     assert df["TEXT"].duplicated().sum() > 0
     assert list(df.columns) == ["ID", "Gene", "Variation", "Class", "TEXT"]
     assert np.array_equal(df["ID"].to_numpy(), np.arange(300))
+
+
+def test_make_synthetic_guarantees_rows_per_class():
+    # Regression: the stacking smoke run failed on scikit-learn 1.7 (CI, Python 3.10) because a rare
+    # class reached the innermost calibration fold with a single example.
+    df = make_synthetic(300, seed=0)
+    counts = df["Class"].value_counts()
+    assert len(counts) == 9 and counts.min() >= 20
+    assert make_synthetic(200, seed=7)["Class"].value_counts().min() >= 20
+    assert make_synthetic(30, seed=1)["Class"].value_counts().min() >= 3  # capped at n_rows // n_classes
